@@ -4424,6 +4424,64 @@ question-box *,
 }
 
 
+/* v50: 대기질 - 최근 1시간 미세먼지·초미세먼지 수치 표시 */
+.air-text-wrap{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:4px !important;
+  min-width:0 !important;
+}
+.air-detail{
+  font-size:.95rem !important;
+  font-weight:700 !important;
+  color:#6b7a70 !important;
+  white-space:pre-line !important;
+  line-height:1.25 !important;
+}
+.air-detail:empty{ display:none !important; }
+.air-source{
+  font-size:.78rem !important;
+  font-weight:700 !important;
+  color:#9aa59c !important;
+  line-height:1.2 !important;
+  white-space:normal !important;
+  word-break:keep-all !important;
+}
+.air-source:empty{ display:none !important; }
+
+/* v51: 스마일을 누르면 대기질 기준표 */
+.air-legend-open{ cursor:pointer !important; }
+.air-legend-open:hover{ transform:scale(1.08); transition:transform .15s; }
+.air-legend-back{
+  position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,.35);
+  display:flex; align-items:center; justify-content:center;
+  padding:16px;
+}
+.air-legend-box{
+  background:#fffdf8; border-radius:20px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  padding:20px 22px 16px; width:min(460px,100%);
+  font-family:'Jua', sans-serif; color:#3d3530;
+  position:relative;
+}
+.air-legend-box h3{ margin:0 0 4px; font-size:1.35rem; text-align:center; }
+.air-legend-sub{ text-align:center; font-size:.9rem; color:#7d7068; margin-bottom:12px; line-height:1.35; }
+.air-legend-box table{ width:100%; border-collapse:collapse; font-size:1rem; }
+.air-legend-box th, .air-legend-box td{ padding:7px 6px; text-align:center; border-bottom:1px solid #eee3d8; }
+.air-legend-box th{ font-size:.88rem; color:#7d7068; font-weight:700; }
+.air-legend-box td.face{ font-size:1.6rem; line-height:1; }
+.air-legend-box td.unit{ font-size:.8rem; color:#9a8d84; }
+.air-legend-note{ margin-top:10px; font-size:.82rem; color:#8a7d74; line-height:1.4; text-align:center; }
+.air-legend-close{
+  position:absolute; top:10px; right:12px;
+  border:none; background:#f1e9e0; color:#5b4c42;
+  width:32px; height:32px; border-radius:50%;
+  font-size:1.1rem; cursor:pointer;
+}
+
+
 /* v48: 맛있는 점심 아이콘을 식판 그림으로 */
 #activityGrid .activity .circle img.lunch-tray-icon{
   width: 84px !important;
@@ -4486,8 +4544,12 @@ img.tray-inline{
               <button onclick="fetchAir()">(조회)</button>
             </div>
             <div class="air-result-line">
-              <div id="airIcon" class="air-big-icon">📡</div>
-              <div id="airText" class="air-big-text">조회 중</div>
+              <div id="airIcon" class="air-big-icon air-legend-open" role="button" tabindex="0" title="대기질 기준표 보기" aria-label="대기질 기준표 보기" onclick="openAirLegend()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAirLegend();}">📡</div>
+              <div class="air-text-wrap">
+                <div id="airText" class="air-big-text">조회 중</div>
+                <div id="airDetail" class="air-detail"></div>
+                <div id="airSource" class="air-source"></div>
+              </div>
             </div>
             <div id="airTime" class="air-time">청학동 측정소 기준으로 확인합니다.</div>
           </div>
@@ -4498,7 +4560,7 @@ img.tray-inline{
         <h2 class="card-title">🎨 오늘 뭐할까?</h2>
         <div id="activityGrid" class="activity-grid"></div>
         <div class="custom-row">
-          <input id="customActivity" placeholder="활동 직접 입력하기">
+          <input id="customActivity" placeholder="활동 직접 입력하기" onkeydown="if(event.key==='Enter'){event.preventDefault();if(event.isComposing){setTimeout(addCustomActivity,0);}else{addCustomActivity();}}">
           <button class="add-btn" onclick="addCustomActivity()">+ 추가</button>
         </div>
       </div>
@@ -4798,6 +4860,10 @@ function renderAirSaved() {
       const t = saved.time ? String(saved.time).split(' ')[1] || saved.time : '--:--';
       headEl.textContent = `업데이트: ${t}`;
     }
+    const detailEl = document.getElementById('airDetail');
+    if(detailEl) detailEl.textContent = saved.detail || '';
+    const sourceEl = document.getElementById('airSource');
+    if(sourceEl) sourceEl.textContent = saved.detail ? '㎍/㎥ · 에어코리아 기준' : '';
     const stationEl = document.getElementById('airStation');
     if(stationEl && saved.station) stationEl.value = saved.station;
     if(saved.station && typeof setAirStationUI === 'function') setAirStationUI(saved.station);
@@ -4808,20 +4874,22 @@ const AIR_DIRECT = '__direct__';
 const AIR_ETC = '기타';
 const BUSAN_AIR_STATIONS = {
   '중구':['광복동'],
+  '서구':['대신동'],
   '동구':['수정동','초량동'],
   '영도구':['청학동','태종대'],
-  '부산진구':['전포동'],
+  '부산진구':['개금동','전포동'],
   '동래구':['명장동','온천동'],
   '남구':['대연동','용호동'],
   '북구':['덕천동','화명동'],
   '해운대구':['우동','좌동','재송동'],
-  '사하구':['감천동','장림동'],
+  '사하구':['감천동','당리동','장림동'],
   '금정구':['청룡동','회동동'],
   '강서구':['녹산동','대저동','명지동'],
   '연제구':['연산동'],
   '수영구':['광안동'],
-  '사상구':['삼락동','학장동'],
-  '기장군':['기장읍','용수리']
+  '사상구':['덕포동','삼락동','학장동'],
+  '기장군':['기장읍','용수리'],
+  '항만':['부산감만','부산북항','부산신항','부산항']
 };
 function findAirGu(station) {
   for (const gu in BUSAN_AIR_STATIONS) {
@@ -4916,6 +4984,57 @@ function airByGrade(g) {
     '4':['😷','매우 나쁨','#ffe0e6']
   }[String(g)] || ['❔','알 수 없음','#ffffff'];
 }
+/* v50: 1시간 등급(없으면 24시간 등급)으로 미세먼지·초미세먼지 중 더 나쁜 등급 */
+function airPickGrade(item) {
+  const ok = g => /^[1-4]$/.test(String(g || ''));
+  const g10 = ok(item.pm10Grade1h) ? item.pm10Grade1h : (ok(item.pm10Grade) ? item.pm10Grade : '');
+  const g25 = ok(item.pm25Grade1h) ? item.pm25Grade1h : (ok(item.pm25Grade) ? item.pm25Grade : '');
+  const grades = [g10, g25].filter(Boolean).map(Number);
+  return grades.length ? String(Math.max(...grades)) : '';
+}
+function airDetailText(item) {
+  const v = x => (x !== undefined && x !== null && x !== '' && x !== '-') ? x : '-';
+  const p10 = v(item.pm10Value), p25 = v(item.pm25Value);
+  if(p10 === '-' && p25 === '-') return '';
+  return `미세먼지 ${p10}\n초미세먼지 ${p25}`;
+}
+/* v51: 스마일을 누르면 뜨는 대기질 기준표 (에어코리아 기준) */
+function openAirLegend() {
+  let back = document.getElementById('airLegend');
+  if(!back) {
+    back = document.createElement('div');
+    back.id = 'airLegend';
+    back.className = 'air-legend-back';
+    back.innerHTML = `
+      <div class="air-legend-box" role="dialog" aria-modal="true" aria-labelledby="airLegendTitle">
+        <button class="air-legend-close" aria-label="닫기" onclick="closeAirLegend()">✕</button>
+        <h3 id="airLegendTitle">🌱 대기질 기준표</h3>
+        <div class="air-legend-sub">최근 1시간 값으로 미세먼지·초미세먼지 등급을 정하고,<br>둘 중 <b>더 나쁜 쪽</b>을 보여 줘요.</div>
+        <table>
+          <thead><tr><th></th><th>등급</th><th>미세먼지<br>(PM10)</th><th>초미세먼지<br>(PM2.5)</th></tr></thead>
+          <tbody>
+            <tr><td class="face">😊</td><td>좋음</td><td>0~30</td><td>0~15</td></tr>
+            <tr><td class="face">🙂</td><td>보통</td><td>31~80</td><td>16~35</td></tr>
+            <tr><td class="face">☹️</td><td>나쁨</td><td>81~150</td><td>36~75</td></tr>
+            <tr><td class="face">😷</td><td>매우 나쁨</td><td>151 이상</td><td>76 이상</td></tr>
+            <tr><td></td><td></td><td class="unit">㎍/㎥</td><td class="unit">㎍/㎥</td></tr>
+          </tbody>
+        </table>
+        <div class="air-legend-note">출처: 한국환경공단 에어코리아 (환경부 대기질 등급 기준)</div>
+      </div>`;
+    back.addEventListener('click', e => { if(e.target === back) closeAirLegend(); });
+    document.body.appendChild(back);
+  }
+  back.style.display = 'flex';
+  back.querySelector('.air-legend-close').focus();
+}
+function closeAirLegend() {
+  const back = document.getElementById('airLegend');
+  if(back) back.style.display = 'none';
+}
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeAirLegend();
+});
 async function fetchAir() {
   const stationInput = document.getElementById('airStation');
   const station = (stationInput?.value || '청학동').trim() || '청학동';
@@ -4925,6 +5044,10 @@ async function fetchAir() {
   const airTime = document.getElementById('airTime');
 
   const airHeadTime = document.getElementById('airHeadTime');
+  const airDetail = document.getElementById('airDetail');
+  const airSource = document.getElementById('airSource');
+  if(airDetail) airDetail.textContent = '';
+  if(airSource) airSource.textContent = '';
   if(airText) airText.textContent = '조회 중';
   if(airIcon) airIcon.textContent = '📡';
   if(airTime) airTime.textContent = `${station} 측정소 기준으로 확인합니다.`;
@@ -4935,7 +5058,7 @@ async function fetchAir() {
       'https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty'
       + '?serviceKey=' + AIR_SERVICE_KEY
       + '&returnType=json'
-      + '&numOfRows=1'
+      + '&numOfRows=3'
       + '&pageNo=1'
       + '&stationName=' + encodeURIComponent(station)
       + '&dataTerm=DAILY'
@@ -4944,11 +5067,17 @@ async function fetchAir() {
     const res = await fetch(url);
     if(!res.ok) throw new Error('NETWORK_ERROR');
     const data = await res.json();
-    const item = data?.response?.body?.items?.[0];
+    const items = data?.response?.body?.items || [];
+    /* 가장 최근 시각부터, 측정값이 있는 자료를 사용 (점검 중이면 그 전 시각) */
+    const item = items.find(i => airPickGrade(i)) || items[0];
     if(!item) throw new Error('NO_DATA');
 
-    const grade = item.pm10Grade || item.khaiGrade || item.pm25Grade || '';
+    /* v50: 최근 1시간 등급 기준, 미세먼지·초미세먼지 중 더 나쁜 쪽 */
+    const grade = airPickGrade(item) || item.khaiGrade || '';
     const info = airByGrade(grade);
+    const detail = airDetailText(item);
+    if(airDetail) airDetail.textContent = detail;
+    if(airSource) airSource.textContent = detail ? '㎍/㎥ · 에어코리아 기준' : '';
     const text = info[1];
     const icon = info[0];
     const time = item.dataTime || '';
@@ -4961,7 +5090,7 @@ async function fetchAir() {
     if(airHeadTime) airHeadTime.textContent = `업데이트: ${shortTime}`;
 
     const map = getJSON(DB.AIR,{});
-    map[todayKey()] = {text, icon, station, time};
+    map[todayKey()] = {text, icon, station, time, detail};
     setJSON(DB.AIR,map);
   } catch(e) {
     console.warn('대기질 조회 실패:', e);
