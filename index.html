@@ -217,6 +217,11 @@ img{max-width:100%}
 }
 
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.search-box label{font-size:16px;font-weight:700}
+.search-box input{flex:1;min-width:0;width:100%;max-width:520px;border:2px solid var(--line);border-radius:999px;padding:10px 16px;background:#fff;font-size:16px}
+.search-box input:focus{border-color:var(--lilac)}
+.search-box .btn{padding:10px 16px}
 .seg{display:inline-flex;background:#fff;border-radius:999px;padding:4px;box-shadow:var(--shadow-sm)}
 .seg button{
   border:0;background:transparent;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;color:var(--ink-soft);
@@ -589,6 +594,12 @@ body:has(dialog[open]){overflow:hidden}
         </div>
       </div>
 
+      <div class="search-box" role="search" aria-label="놀이 검색">
+        <label for="app-search">놀이 검색</label>
+        <input id="app-search" type="search" placeholder="제목, 교육 영역, 활용 대상으로 검색" autocomplete="off" aria-controls="grid">
+        <button class="btn btn-soft" id="search-clear" type="button">검색 지우기</button>
+      </div>
+
       <div class="cats" id="filters" role="group" aria-label="놀이 주제 선택"></div>
 
       <div class="grid" id="grid">
@@ -784,18 +795,30 @@ const APPS = [
   ["우리반 미덕 보석함.html","우리반 미덕 보석함","학급운영","💎","미덕 보석을 모아 서로의 좋은 점 알아보기"],
   ["주말 지낸 이야기 도우미.html","주말 지낸 이야기 도우미","학급운영","🏡","주말 경험을 이야기로 만들어 표현"],
   ["24. 단어공 질문놀이.html","단어 공 질문 놀이","질문놀이","⚽","단어 공과 질문 공을 골라 질문 만들기"],
-  ["25. 질문 연구소.html","질문 연구소","질문놀이","🔬","그림책 질문을 만들고 놀이로 기록"]
+  ["25. 질문 연구소.html","질문 연구소","질문놀이","🔬","그림책 질문을 만들고 놀이로 기록"],
+  ["26. 밤톨이들의_폭신폭신_대모험.html","밤톨이들의 폭신폭신 대모험","신체놀이","🌰","밤톨이와 함께 밤송이 흔들기, 걷기, 거품 터뜨리기 등 8단계를 즐기는 그림책 연계 신체놀이. 카메라 동작인식 또는 터치·스페이스 키로 참여해요."]
 ];
 /* 사용법 이미지: guide/NN.jpg (번호 = 명단 번호) */
+const APP_DETAILS = {
+  "26. 밤톨이들의_폭신폭신_대모험.html": {
+    area: "신체운동·건강 · 의사소통 · 신체 조절과 그림책 이야기 표현",
+    target: "만 3~5세 유아 · 교사와 함께하는 개별·소집단 놀이",
+    keywords: "밤송이 밤톨이 폭신폭신 대모험 식빵집 그림책 신체 동작인식 카메라 웹캠 터치 스페이스 키보드 걷기 거품 꿀 버터 미끄럼틀 유치원"
+  }
+};
+
 const GUIDE_NO = { "글자친구.html":1, "식물 키우기 레이스.html":19, "지구지킴이 대작전.html":21, "우리반 미덕 보석함.html":22, "주말 지낸 이야기 도우미.html":23 };
 APPS.forEach(([f]) => { const m = /^(\d+)\./.exec(f); if (m) GUIDE_NO[f] = +m[1]; });
 Object.keys(GUIDE_NO).forEach(f => { MANUALS[f] = String(GUIDE_NO[f]).padStart(2, "0"); });
 MANUALS["13. 글자 따라쓰기.html"] = "word-tracing";
+// 안내 이미지가 아직 등록되지 않은 신규 앱은 기본 아이콘을 표시합니다.
+delete MANUALS["26. 밤톨이들의_폭신폭신_대모험.html"];
 const THUMBNAILS = {
   "가게놀이 키오스크.html":"thumbnails/가게놀이 키오스크.png",
   "글자친구.html":"thumbnails/글자친구.png",
   "질문보드게임.html":"thumbnails/질문보드게임.png",
-  "식물 키우기 레이스.html":"thumbnails/식물 키우기 레이스.png"
+  "식물 키우기 레이스.html":"thumbnails/식물 키우기 레이스.png",
+  "26. 밤톨이들의_폭신폭신_대모험.html": null // 썸네일 등록 전에는 밤톨 아이콘을 유지
 };
 
 /* ===================== 상태 ===================== */
@@ -855,7 +878,7 @@ async function copyText(text, okMsg) {
 /* ===================== 데이터 ===================== */
 function setFiles(files) {
   /* 명단에 있는 놀이만 보여 줍니다 (저장소의 다른 파일은 표시하지 않음) */
-  state.apps = APPS.map(([file, title, cat, icon, desc]) => ({ file, title, cat, icon, desc }));
+  state.apps = APPS.map(([file, title, cat, icon, desc]) => ({ file, title, cat, icon, desc, ...APP_DETAILS[file] }));
   renderFilters();
   render();
   if (!pickedOnce || !state.apps.some(a => a.file === pickedFile)) roll(false);
@@ -866,7 +889,7 @@ function visibleApps() {
   const list = state.apps.filter(a =>
     (state.category === "전체" || a.cat === state.category) &&
     (!state.favOnly || state.favs.has(a.file)) &&
-    `${a.title} ${a.desc} ${a.cat}`.toLowerCase().includes(q)
+    `${a.title} ${a.desc} ${a.cat} ${a.area || ""} ${a.target || ""} ${a.keywords || ""}`.toLowerCase().includes(q)
   );
   return list.sort((a, b) =>
     state.sort === "name"
@@ -933,7 +956,7 @@ function render() {
     grid.innerHTML = `<div class="empty">
       <div class="empty-emoji" aria-hidden="true">${favEmpty ? "💝" : "🔍"}</div>
       <h3>${favEmpty ? "아직 즐겨찾기한 놀이가 없어요" : "찾으시는 놀이가 없어요"}</h3>
-      <p>${favEmpty ? "마음에 드는 놀이 카드의 ♥를 눌러 보세요." : "다른 놀이 주제를 골라 보세요."}</p>
+      <p>${favEmpty ? "마음에 드는 놀이 카드의 ♥를 눌러 보세요." : "검색어를 바꾸거나 다른 놀이 주제를 골라 보세요."}</p>
       <button class="btn btn-soft" type="button" data-reset>전체 놀이 보기</button>
     </div>`;
     return;
@@ -950,7 +973,7 @@ function render() {
       </div>
       <div class="card-body">
         <h3 class="card-title">${esc(a.title)}</h3>
-        <p class="card-desc">${esc(a.desc)}</p>
+        <p class="card-desc">${esc(a.desc)}${a.area ? `<br><small>교육 영역: ${esc(a.area)}<br>활용 대상: ${esc(a.target)}</small>` : ""}</p>
         <div class="card-actions">
           <a class="play" href="${appUrl(a)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(a.title)} 실행하기 (새 창)">놀이 시작 <span aria-hidden="true">▶</span></a>
           <button class="icon-btn" type="button" data-copy title="링크 복사" aria-label="${esc(a.title)} 링크 복사">${linkSvg}</button>
@@ -961,7 +984,7 @@ function render() {
 
   // 실제 화면 이미지가 있으면 보여 주기 (없으면 아이콘 유지)
   list.forEach((a, i) => {
-    if (MANUALS[a.file]) return;
+    if (MANUALS[a.file] || THUMBNAILS[a.file] === null) return;
     const img = new Image();
     img.alt = `${a.title} 실행 화면`;
     img.loading = "lazy";
@@ -1011,6 +1034,16 @@ function roll(animate = true) {
 }
 
 /* ===================== 이벤트 ===================== */
+$("#app-search").addEventListener("input", e => {
+  state.query = e.target.value;
+  render();
+});
+$("#search-clear").addEventListener("click", () => {
+  state.query = "";
+  $("#app-search").value = "";
+  render();
+  $("#app-search").focus();
+});
 $("#filters").addEventListener("click", e => {
   const b = e.target.closest("button[data-category]");
   if (!b) return;
@@ -1038,7 +1071,7 @@ $("#grid").addEventListener("click", e => {
   if (e.target.closest("[data-reset]")) {
     state.category = "전체"; state.favOnly = false;
     $("#fav-toggle").setAttribute("aria-pressed", "false");
-    state.query = ""; renderFilters(); render();
+    state.query = ""; $("#app-search").value = ""; renderFilters(); render();
     return;
   }
   if (!card) return;
