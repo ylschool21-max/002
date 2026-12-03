@@ -646,7 +646,7 @@
         </div>
         <div class="answers" id="answerArea">
           <button class="answerBtn yesBtn" id="yesBtn">네</button>
-          <button class="answerBtn noBtn" id="noBtn">아니오</button>
+          <button class="answerBtn noBtn" id="noBtn">아니요</button>
         </div>
         <div class="ending" id="endingArea">
           <div class="endingEmoji">💭</div>
@@ -1169,7 +1169,7 @@ const Kid = (() => {
       isMoving = true;
       const target = isYes ? yesBtn : noBtn;
       target.classList.add("selected"); yesBtn.disabled = true; noBtn.disabled = true;
-      popSound(); speak(isYes ? "네." : "아니오.");
+      popSound(); speak(isYes ? "네." : "아니요.");
       setTimeout(() => {
         clearSelections();
         if (step < 6) {
