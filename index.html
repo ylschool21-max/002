@@ -815,7 +815,6 @@ APPS.forEach(([f]) => { const m = /^(\d+)\./.exec(f); if (m) GUIDE_NO[f] = +m[1]
 Object.keys(GUIDE_NO).forEach(f => { MANUALS[f] = String(GUIDE_NO[f]).padStart(2, "0"); });
 MANUALS["13. 글자 따라쓰기.html"] = "word-tracing";
 // 안내 이미지가 아직 등록되지 않은 신규 앱은 기본 아이콘을 표시합니다.
-delete MANUALS["26. 밤톨이들의_폭신폭신_대모험.html"];
 delete MANUALS["18. 다섯고개 놀이.html"];
 const THUMBNAILS = {
   "가게놀이 키오스크.html":"thumbnails/가게놀이 키오스크.png",
