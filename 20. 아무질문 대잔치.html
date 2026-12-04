@@ -720,7 +720,8 @@ function whoList(v){ return String(v||'').split(',').map(x=>x.trim()).filter(Boo
 function pickHTML(sel,attr){
   const on = Array.isArray(sel)?sel:(sel?[sel]:[]); attr=attr||'data-name';
   if(!roster.length) return '<div class="pick"><div class="none">먼저 학급 명단을 넣어 주세요.</div></div>';
-  return '<div class="pick">'+roster.map(n=>'<button '+attr+'="'+esc(n)+'" class="'+(on.indexOf(n)>=0?'on':'')+'">'+esc(n)+'</button>').join('')+'</div>';
+  /* 이름 고르기 칸은 찾기 쉽게 ㄱㄴㄷ 순으로 (저장된 명단 순서는 그대로) */
+  return '<div class="pick">'+[...roster].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>'<button '+attr+'="'+esc(n)+'" class="'+(on.indexOf(n)>=0?'on':'')+'">'+esc(n)+'</button>').join('')+'</div>';
 }
 function apaneHTML(){
   const ws=whoList(apane.who);
