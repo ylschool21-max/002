@@ -804,6 +804,7 @@ const APPS = [
 /* 사용법 이미지: guide/NN.jpg (번호 = 명단 번호) */
 const APP_DETAILS = {
   "27. 우리 반 달리기 랜덤뽑기.html": {
+    manualVersion: "54c2be0",
     hideCardDetails: true,
     area: "사회관계 · 학급 규칙과 차례 지키기",
     target: "만 3~5세 유아 · 교사와 함께하는 대집단 활동",
@@ -998,7 +999,7 @@ function render() {
       <div class="thumb">
         <span class="badge">${cat.emoji} ${esc(a.cat)}</span>
         <button class="heart" type="button" data-fav aria-pressed="${fav}" aria-label="${esc(a.title)} 즐겨찾기">${heartSvg}</button>
-        ${MANUALS[a.file] ? `<button type="button" class="manual-preview" data-manual aria-haspopup="dialog" aria-label="${esc(a.title)} 사용법 보기"><img src="guide/${MANUALS[a.file]}-thumb.jpg?v=45" style="opacity:.45" alt="" loading="lazy" decoding="async"><span>🔍 사용법 보기</span></button>` : `<span class="thumb-emoji" aria-hidden="true">${a.icon}</span>`}
+        ${MANUALS[a.file] ? `<button type="button" class="manual-preview" data-manual aria-haspopup="dialog" aria-label="${esc(a.title)} 사용법 보기"><img src="guide/${MANUALS[a.file]}-thumb.jpg?v=${a.manualVersion || "45"}" style="opacity:.45" alt="" loading="lazy" decoding="async"><span>🔍 사용법 보기</span></button>` : `<span class="thumb-emoji" aria-hidden="true">${a.icon}</span>`}
       </div>
       <div class="card-body">
         <h3 class="card-title">${esc(a.title)}</h3>
@@ -1135,7 +1136,7 @@ function openManual(app) {
  $("#manual-error").hidden = true;
  manualImage.hidden = false;
  manualImage.alt = app.title + " 전체 사용설명서";
- manualImage.src = "guide/" + MANUALS[app.file] + ".jpg";
+ manualImage.src = "guide/" + MANUALS[app.file] + ".jpg" + (app.manualVersion ? "?v=" + app.manualVersion : "");
  manualDialog.showModal();
  manualDialog.scrollTop = 0;
 }
