@@ -289,7 +289,7 @@ const Voice = {
   },
   best() {
     if (S.voiceName) { const f = this.list.find(v => v.name === S.voiceName); if (f) return f; }
-    const pref = [/SunHi.*Natural/i, /Seoyeon/i, /Natural/i, /Online/i, /Google/i, /Yuna/i, /Sora/i, /Heami/i];
+    const pref = [/Heami/i, /SunHi.*Natural/i, /Seoyeon/i, /Natural/i, /Online/i, /Google/i, /Yuna/i, /Sora/i];
     for (const r of pref) { const f = this.list.find(v => r.test(v.name)); if (f) return f; }
     return this.list[0] || null;
   },
