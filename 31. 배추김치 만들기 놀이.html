@@ -1648,7 +1648,7 @@ STEPS[5] = {
   knife(c, down) {
     const op = c.p.ops[c.op];
     if (op === 'julienne') { const cutX = 440 + (268 - 230 * c.prog) * 1.6; c.kn.innerHTML = `<g transform="translate(${cutX + 22} ${330 + down * 120}) rotate(90)">${Art.knife()}</g>`; }
-    else c.kn.innerHTML = `<g transform="translate(${760 + 22} ${280 + down * 150}) rotate(90)">${Art.knife()}</g>`;
+    else c.kn.innerHTML = `<g transform="translate(${640} ${300 + down * 130}) rotate(90)">${Art.knife()}</g>`;
   },
   drawBlend(c) {
     const k = c.prog, col = c.p.k === 'pear' ? '#f8f0cf' : '#f1ead6', dark = c.p.k === 'pear' ? '#d9b75c' : '#b8702f';
